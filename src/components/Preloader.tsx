@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { AppleHelloEnglishEffect } from "./ui/apple-hello-effect";
+import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { FountainSignatureEffect } from "./ui/fountain-signature-effect";
 
 interface PreloaderProps {
   onComplete: () => void;
@@ -9,65 +9,116 @@ interface PreloaderProps {
 const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
   const [isVisible, setIsVisible] = useState(true);
   const [isSliding, setIsSliding] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+  const hasNotifiedRef = useRef(false);
+  const pauseTimerRef = useRef<number | null>(null);
 
   // Detect theme — same logic as App.tsx
   const getIsDark = () => {
+    if (typeof window === "undefined") return true;
     const saved = localStorage.getItem("theme");
     if (saved) return saved === "dark";
     return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? true;
   };
   const [isDark] = useState<boolean>(getIsDark);
 
-  // Step 1: drawing finishes → brief pause → slide up
-  const handleDrawComplete = () => {
-    setTimeout(() => setIsSliding(true), 350);
+  useEffect(() => {
+    return () => {
+      if (pauseTimerRef.current !== null) {
+        window.clearTimeout(pauseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const finishOnce = () => {
+    if (hasNotifiedRef.current) return;
+    hasNotifiedRef.current = true;
+    onComplete();
   };
 
-  // Step 2: slide-up animation done → fade out overlay → call onComplete
+  // Step 1: drawing finishes → brief pause → lift & fade signature
+  const handleDrawComplete = () => {
+    pauseTimerRef.current = window.setTimeout(
+      () => setIsSliding(true),
+      prefersReducedMotion ? 220 : 380
+    );
+  };
+
+  // Step 2: signature lift done → fade out overlay → notify App on exit complete
   const handleSlideComplete = () => {
     if (!isSliding) return;
     setIsVisible(false);
-    setTimeout(onComplete, 650);
   };
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={finishOnce}>
       {isVisible && (
         <motion.div
           key="preloader-overlay"
+          role="status"
+          aria-label="Loading portfolio"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.65, ease: "easeInOut" }}
-          className={`fixed inset-0 z-[100] flex items-center justify-center ${
-            isDark ? "bg-[#0a0a0a]" : "bg-[#f5f0e8]"
-          }`}
+          transition={{
+            duration: prefersReducedMotion ? 0.3 : 0.55,
+            ease: "easeInOut",
+          }}
+          className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${
+            isSliding ? "pointer-events-none" : ""
+          } ${isDark ? "bg-[#0a0a0a]" : "bg-[#f5f0e8]"}`}
         >
-          {/* Radial ambient glow */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          {/* Subtle dot-grid paper / obsidian surface texture */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: isDark
+                ? "radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1px)"
+                : "radial-gradient(circle, rgba(17, 30, 78, 0.085) 1px, transparent 1px)",
+              backgroundSize: "24px 24px",
+              maskImage:
+                "radial-gradient(ellipse 68% 60% at 50% 50%, black 35%, transparent 100%)",
+              WebkitMaskImage:
+                "radial-gradient(ellipse 68% 60% at 50% 50%, black 35%, transparent 100%)",
+            }}
+          />
+
+          {/* Radial ambient ink glow */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 flex items-center justify-center pointer-events-none"
+          >
             <div
-              className={`w-[500px] h-[200px] rounded-full blur-3xl ${
-                isDark ? "bg-white/5" : "bg-black/5"
+              className={`w-[540px] h-[220px] rounded-full blur-3xl ${
+                isDark ? "bg-white/[0.045]" : "bg-[#1b2f6e]/[0.07]"
               }`}
             />
           </div>
 
-          {/* Hello text — slides up on exit */}
+          {/* Fountain-pen signature — lifts smoothly on exit */}
           <motion.div
+            className="relative z-10 px-6"
             animate={
               isSliding
-                ? { y: -110, opacity: 0 }
+                ? prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { y: -88, opacity: 0 }
                 : { y: 0, opacity: 1 }
             }
             transition={
               isSliding
-                ? { duration: 0.65, ease: [0.4, 0, 0.2, 1] }
+                ? {
+                    duration: prefersReducedMotion ? 0.25 : 0.6,
+                    ease: [0.22, 1, 0.36, 1],
+                  }
                 : { duration: 0 }
             }
             onAnimationComplete={handleSlideComplete}
           >
-            <AppleHelloEnglishEffect
+            <FountainSignatureEffect
               speed={0.9}
-              className={`h-24 md:h-32 ${isDark ? "text-white" : "text-gray-900"}`}
+              variant={isDark ? "dark" : "light"}
+              className="h-32 sm:h-40 md:h-48 w-auto"
               onAnimationComplete={handleDrawComplete}
             />
           </motion.div>
