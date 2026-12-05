@@ -23,7 +23,13 @@ module.exports = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        "light-cream": "#FFFDF7",
+        "cloud-dancer": "hsl(var(--cloud-dancer))",
+        "light-cream": "#F0EEE9",
+        coral: {
+          DEFAULT: "hsl(var(--coral-accent))",
+          deep: "hsl(var(--coral-deep))",
+          adaptive: "hsl(var(--coral))",
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

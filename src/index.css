@@ -4,13 +4,21 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    color-scheme: light;
+    /* PANTONE 11-4201 Cloud Dancer (#F0EEE9 / rgb(240, 238, 233)) */
+    --cloud-dancer: 42.9 18.9% 92.7%;
+    --background: var(--cloud-dancer);
     --foreground: 222.2 84% 4.9%;
 
-    --card: 0 0% 100%;
+    /* Dusty Rose / Muted Coral (#D4776B main, #B85A4E deeper shade) */
+    --coral-accent: 6.9 55% 62.5%;
+    --coral-deep: 6.8 42.7% 51.4%;
+    --coral: var(--coral-deep);
+
+    --card: var(--cloud-dancer);
     --card-foreground: 222.2 84% 4.9%;
 
-    --popover: 0 0% 100%;
+    --popover: var(--cloud-dancer);
     --popover-foreground: 222.2 84% 4.9%;
 
     --primary: 222.2 47.4% 11.2%;
@@ -36,6 +44,8 @@
   }
 
   .dark {
+    color-scheme: dark;
+    --coral: var(--coral-accent);
     --background: 0 0% 0%;
     --foreground: 210 40% 98%;
 

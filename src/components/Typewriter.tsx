@@ -52,14 +52,14 @@ const Typewriter: React.FC<TypewriterProps> = ({
         <span className="inline-flex items-center">
             <motion.span
                 key={currentText}
-                className="text-green-500"
+                className="text-coral-adaptive"
             >
                 {currentText}
             </motion.span>
             <motion.span
                 animate={{ opacity: [1, 0] }}
                 transition={{ duration: 0.5, repeat: Infinity, repeatType: "reverse" }}
-                className="ml-1 w-[3px] h-[1em] bg-green-500 inline-block"
+                className="ml-1 w-[3px] h-[1em] bg-coral-adaptive inline-block"
             />
         </span>
     );

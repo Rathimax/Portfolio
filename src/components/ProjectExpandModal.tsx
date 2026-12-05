@@ -156,7 +156,7 @@ export default function ProjectExpandModal({
           {/* Expanding Card */}
           <motion.div
             key={`modal-${project.id}`}
-            className="fixed z-[210] overflow-hidden bg-[#f9f6ee] dark:bg-black text-foreground shadow-2xl border border-border/50"
+            className="fixed z-[210] overflow-hidden bg-cloud-dancer dark:bg-black text-foreground shadow-2xl border border-border/50"
             style={{ position: "fixed" }}
             initial={initial}
             animate={{ ...target, transition: springOpen }}
@@ -195,7 +195,7 @@ export default function ProjectExpandModal({
                     <Button
                       asChild
                       size="sm"
-                      className="bg-green-500 hover:bg-green-400 text-black h-8 text-xs font-semibold"
+                      className="bg-coral hover:bg-coral-deep text-black h-8 text-xs font-semibold"
                     >
                       <a
                         href={project.liveUrl}
@@ -212,7 +212,7 @@ export default function ProjectExpandModal({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-green-500/30 bg-green-500/10 text-green-500 h-8 text-xs font-semibold hover:bg-green-500/10 hover:text-green-500 cursor-default"
+                      className="border-coral-adaptive/30 bg-coral-adaptive/10 text-coral-adaptive h-8 text-xs font-semibold hover:bg-coral-adaptive/10 hover:text-coral-adaptive cursor-default"
                       onClick={(e) => e.stopPropagation()}
                     >
                       (You are currently on the portfolio)
@@ -300,7 +300,7 @@ export default function ProjectExpandModal({
                     {project.tags.map((tag, i) => (
                       <Badge
                         key={i}
-                        className="bg-green-500/15 text-green-400 border border-green-500/30 hover:bg-green-500/25 transition-colors duration-200"
+                        className="bg-coral/15 text-coral-adaptive border border-coral/30 hover:bg-coral/25 transition-colors duration-200"
                       >
                         {tag}
                       </Badge>
@@ -313,7 +313,7 @@ export default function ProjectExpandModal({
                   </h2>
 
                   {/* Divider */}
-                  <div className="w-16 h-1 bg-green-400 mb-6 rounded-full" />
+                  <div className="w-16 h-1 bg-coral-adaptive mb-6 rounded-full" />
 
                   {/* Short description */}
                   <p className="text-lg text-muted-foreground mb-4 leading-relaxed">

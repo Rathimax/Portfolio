@@ -13,7 +13,7 @@ const HeroSection = () => {
 
   const nameParts = useMemo(() => [
     { text: "I'M ", color: "#FFFFFF" },
-    { text: "ABHAY RAJ RATHI", color: "#4ade80" }
+    { text: "ABHAY RAJ RATHI", color: "#D4776B" }
   ], []);
 
 
@@ -56,7 +56,7 @@ const HeroSection = () => {
   const nameLetters = "ABHAY RAJ RATHI".split("");
 
   return (
-    <section ref={sectionRef} className="relative min-h-screen w-full flex flex-col items-center justify-center bg-[#f9f6ee] dark:bg-black text-black dark:text-white overflow-hidden transition-colors duration-300">
+    <section ref={sectionRef} className="relative min-h-screen w-full flex flex-col items-center justify-center bg-cloud-dancer dark:bg-black text-black dark:text-white overflow-hidden transition-colors duration-300">
 
       {/* Shader Animation Background */}
       <ShaderAnimation />
@@ -67,7 +67,7 @@ const HeroSection = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="text-xl md:text-2xl mb-1 text-green-400"
+          className="text-xl md:text-2xl mb-1 text-coral-adaptive"
         >
           Hi There!
         </motion.p>
@@ -100,7 +100,7 @@ const HeroSection = () => {
             <Button
               variant="outline"
               size="lg"
-              className={`text-lg border-green-600 dark:border-green-400 text-green-600 dark:text-green-400 hover:bg-green-600 dark:hover:bg-green-400 hover:text-white dark:hover:text-black transition-all duration-300 glass-card ${isAnimating ? "scale-105" : ""}`}
+              className={`text-lg border-coral-adaptive text-coral-adaptive hover:bg-coral-adaptive hover:text-white dark:hover:text-black transition-all duration-300 glass-card ${isAnimating ? "scale-105" : ""}`}
               onClick={() => {
                 const aboutSection = document.getElementById("about");
                 if (aboutSection) {
@@ -137,13 +137,13 @@ const HeroSection = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1.5, duration: 0.8 }}
-          className="absolute bottom-4 w-full text-center text-xs md:text-sm text-green-500"
+          className="absolute bottom-4 w-full text-center text-xs md:text-sm text-coral-adaptive"
         ></motion.div>
       </div>
       {/* End Main content */}
       
       {/* Bottom Gradient Fade */}
-      <div className="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-b from-transparent to-[#f9f6ee] dark:to-black pointer-events-none z-10" />
+      <div className="absolute bottom-0 left-0 w-full h-40 bg-gradient-to-b from-transparent to-cloud-dancer dark:to-black pointer-events-none z-10" />
     </section>
   );
 };

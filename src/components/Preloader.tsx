@@ -65,7 +65,7 @@ const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
           }}
           className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden ${
             isSliding ? "pointer-events-none" : ""
-          } ${isDark ? "bg-[#0a0a0a]" : "bg-[#f5f0e8]"}`}
+          } ${isDark ? "bg-[#0a0a0a]" : "bg-cloud-dancer"}`}
         >
           {/* Subtle dot-grid paper / obsidian surface texture */}
           <div

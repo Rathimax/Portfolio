@@ -16,8 +16,8 @@ const ScrollProgressBar: React.FC = () => {
             className="fixed top-0 left-0 right-0 h-1 z-50 origin-left"
             style={{
                 scaleX,
-                background: "linear-gradient(90deg, #22c55e 0%, #10b981 50%, #22c55e 100%)",
-                boxShadow: "0 0 10px rgba(34, 197, 94, 0.5)",
+                background: "linear-gradient(90deg, hsl(var(--coral-accent)) 0%, hsl(var(--coral-deep)) 50%, hsl(var(--coral-accent)) 100%)",
+                boxShadow: "0 0 10px hsl(var(--coral-accent) / 0.5)",
             }}
         />
     );

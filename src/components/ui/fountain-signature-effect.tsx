@@ -437,7 +437,7 @@ export function FountainSignatureEffect({
           ) : (
             <>
               <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-              <stop offset="50%" stopColor="#bbf7d0" stopOpacity="0.85" />
+              <stop offset="50%" stopColor="#f2c4be" stopOpacity="0.85" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="0.9" />
             </>
           )}

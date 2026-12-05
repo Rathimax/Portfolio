@@ -95,7 +95,7 @@ const AboutSection = () => {
           <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight">
             LET ME INTRODUCE MYSELF
           </h2>
-          <div className="w-20 h-1 bg-green-400 mx-auto"></div>
+          <div className="w-20 h-1 bg-coral-adaptive mx-auto"></div>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center relative">
@@ -129,8 +129,8 @@ const AboutSection = () => {
             className="flex justify-center md:justify-center"
           >
             <div className="relative">
-              <div className="absolute inset-0 bg-green-400 rounded-full blur-md opacity-20 transform -translate-x-4 translate-y-4"></div>
-              <div className="relative border-4 border-green-400 rounded-full overflow-hidden w-56 h-56 md:w-80 md:h-80">
+              <div className="absolute inset-0 bg-coral rounded-full blur-md opacity-20 transform -translate-x-4 translate-y-4"></div>
+              <div className="relative border-4 border-coral-adaptive rounded-full overflow-hidden w-56 h-56 md:w-80 md:h-80">
                   <motion.img
                     src="/images/profile-2.jpeg"
                     alt="Abhay Raj Rathi"
@@ -140,8 +140,8 @@ const AboutSection = () => {
                     className="absolute inset-0 w-full h-full object-cover scale-[1.3] -translate-x-[10%] translate-y-[2%]"
                   />
               </div>
-              <div className="absolute -bottom-4 -right-4 bg-white dark:bg-black p-2 md:p-3 rounded-full border-2 border-green-400 transition-colors duration-300">
-                <span className="text-green-400 text-lg md:text-xl font-bold">ARR</span>
+              <div className="absolute -bottom-4 -right-4 bg-cloud-dancer dark:bg-black p-2 md:p-3 rounded-full border-2 border-coral-adaptive transition-colors duration-300">
+                <span className="text-coral-adaptive text-lg md:text-xl font-bold">ARR</span>
               </div>
             </div>
           </motion.div>
@@ -160,7 +160,7 @@ const AboutSection = () => {
           <div className="space-y-16">
             {/* Technical Skills */}
             <div>
-              <h4 className="text-xl md:text-2xl font-medium mb-8 text-green-400 flex items-center justify-center gap-3">
+              <h4 className="text-xl md:text-2xl font-medium mb-8 text-coral-adaptive flex items-center justify-center gap-3">
                 <Code2 className="w-5 h-5 md:w-6 md:h-6" />
                 Technical Skills
               </h4>
@@ -186,7 +186,7 @@ const AboutSection = () => {
                       <motion.div
                         className="w-12 h-12 md:w-16 md:h-16 flex items-center justify-center bg-gray-200 dark:bg-gray-800 rounded-lg p-2 transition-colors duration-300"
                         whileHover={{
-                          boxShadow: "0 0 20px rgba(34, 197, 94, 0.4)",
+                          boxShadow: "0 0 20px rgba(212, 119, 107, 0.4)",
                         }}
                       >
                         <img
