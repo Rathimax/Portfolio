@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Code2, Palette, Server, Cpu } from "lucide-react";
+import {
+  DEFAULT_PROFILE_PHOTO,
+  ProfilePhotoState,
+  subscribeProfilePhoto,
+} from "@/lib/profileService";
 
 interface Skill {
   name: string;
@@ -10,6 +15,17 @@ interface Skill {
 }
 
 const AboutSection = () => {
+  const [profilePhoto, setProfilePhoto] = useState<ProfilePhotoState>({
+    photoUrl: DEFAULT_PROFILE_PHOTO,
+    isCustom: false,
+  });
+
+  useEffect(() => {
+    const unsubscribe = subscribeProfilePhoto((state) => {
+      setProfilePhoto(state);
+    });
+    return () => unsubscribe();
+  }, []);
 
 
   const technicalSkills: Skill[] = [
@@ -129,9 +145,13 @@ const AboutSection = () => {
             <div className="absolute inset-0 bg-coral rounded-full blur-md opacity-25 -translate-x-2 translate-y-2" />
             <div className="relative border-[3px] border-coral-adaptive rounded-full overflow-hidden w-36 h-36 bg-black">
               <img
-                src="/images/profile-2.jpeg"
+                src={profilePhoto.photoUrl}
                 alt="Abhay Raj Rathi"
-                className="w-full h-full object-cover scale-[1.3] -translate-x-[10%] translate-y-[2%]"
+                className={
+                  profilePhoto.isCustom
+                    ? "w-full h-full object-cover"
+                    : "w-full h-full object-cover scale-[1.3] -translate-x-[10%] translate-y-[2%]"
+                }
               />
             </div>
             <div className="absolute -bottom-2 -right-2 bg-cloud-dancer dark:bg-black px-2 py-1 rounded-full border-2 border-coral-adaptive transition-colors duration-300">
@@ -230,12 +250,16 @@ const AboutSection = () => {
               <div className="absolute inset-0 bg-coral rounded-full blur-md opacity-20 transform -translate-x-4 translate-y-4"></div>
               <div className="relative border-4 border-coral-adaptive rounded-full overflow-hidden w-56 h-56 md:w-80 md:h-80">
                   <motion.img
-                    src="/images/profile-2.jpeg"
+                    src={profilePhoto.photoUrl}
                     alt="Abhay Raj Rathi"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 1.5, ease: "easeInOut" }}
-                    className="absolute inset-0 w-full h-full object-cover scale-[1.3] -translate-x-[10%] translate-y-[2%]"
+                    className={
+                      profilePhoto.isCustom
+                        ? "absolute inset-0 w-full h-full object-cover"
+                        : "absolute inset-0 w-full h-full object-cover scale-[1.3] -translate-x-[10%] translate-y-[2%]"
+                    }
                   />
               </div>
               <div className="absolute -bottom-4 -right-4 bg-cloud-dancer dark:bg-black p-2 md:p-3 rounded-full border-2 border-coral-adaptive transition-colors duration-300">

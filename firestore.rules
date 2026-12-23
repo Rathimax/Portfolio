@@ -1,0 +1,164 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Project: abhay-portfolio-cms
+//
+// Collection: projects
+// Document ID: {projectId} (auto-generated ID or slug)
+// Fields:
+//   - title: string (required, 1..120 chars) - project display title
+//   - description: string (required, 1..400 chars) - short summary card text
+//   - detailedDescription: string (optional, 0..5000 chars) - extended write-up
+//   - features: list (optional, 0..30 items) - bullet highlights
+//   - image: string (required, 1..2000 chars, https?:// or /images/, no '..') - hero image
+//   - images: list (required, 1..20 items) - gallery image URLs/paths
+//   - tags: list (required, 0..12 items) - tech/category tags
+//   - githubUrl: string (optional, 0..1000 chars, empty or https?://) - repository link
+//   - liveUrl: string (optional, 0..1000 chars, empty or https?://) - live deployment link
+//   - accentHex: string (optional, 0..20 chars, empty or #RGB/#RGBA/#RRGGBB/#RRGGBBAA) - primary accent
+//   - altHex: string (optional, 0..20 chars, empty or #RGB/#RGBA/#RRGGBB/#RRGGBBAA) - secondary accent
+//   - legacyId: number (optional, -1000000..1000000000) - legacy numeric project identifier
+//   - sortOrder: number (required, -1000000..1000000) - manual display ordering
+//   - published: bool (required) - true for publicly visible projects, false for drafts
+//   - createdAt: timestamp (required on create, immutable on update) - creation timestamp
+//   - updatedAt: timestamp (required) - last modification timestamp
+//
+// Performance note:
+//   Per-element list validation (previously 62 unrolled checks across images,
+//   tags, and features) was replaced with list type & size bounds, and optional
+//   field checks use Map.get() with single-regex validation so multi-document
+//   writeBatch operations (reorderProjects / seedDefaultProjects) stay well
+//   below Firestore's 1,000-expression per-request evaluation limit.
+//   Writes remain strictly restricted to the single verified administrator.
+//
+// Collection: siteSettings
+// Document ID: profile (singleton only; all other IDs denied)
+// Fields:
+//   - photoUrl: string (required, 1..450000 chars, https?://, /images/ without '..', or base64 jpeg/jpg/png/webp data URL) - custom circular profile photo
+//   - updatedAt: timestamp (required) - last modification timestamp
+//
+// All other collections/documents: denied by default.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is the verified portfolio CMS administrator
+    // within a 12-hour (43,200,000 ms) server-enforced session window.
+    function isAdmin() {
+      return request.auth != null
+        && 'email' in request.auth.token
+        && 'email_verified' in request.auth.token
+        && 'auth_time' in request.auth.token
+        && request.auth.token.email == 'abhayrajrathi616@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.auth_time is number
+        && (request.time.toMillis() - (request.auth.token.auth_time * 1000)) < 43200000;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    // Lean inline validation to minimize per-document expression count
+    // while enforcing strict schema, types, size bounds, formats, and ranges.
+    function isValidProject(data) {
+      let k = data.keys();
+      let dd = data.get('detailedDescription', '');
+      let ft = data.get('features', []);
+      let gh = data.get('githubUrl', '');
+      let lv = data.get('liveUrl', '');
+      let ac = data.get('accentHex', '');
+      let al = data.get('altHex', '');
+      let lid = data.get('legacyId', 0);
+      return k.hasOnly([
+          'title', 'description', 'detailedDescription', 'features',
+          'image', 'images', 'tags', 'githubUrl', 'liveUrl',
+          'accentHex', 'altHex', 'legacyId', 'sortOrder',
+          'published', 'createdAt', 'updatedAt'
+        ])
+        && k.hasAll([
+          'title', 'description', 'image', 'images', 'tags',
+          'sortOrder', 'published', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 400
+        && dd is string && dd.size() <= 5000
+        && ft is list && ft.size() <= 30
+        && data.image is string && data.image.size() <= 2000 && data.image.matches('^(https?://.+|/images/.+)') && !data.image.matches('^/images/.*\\.\\..*')
+        && data.images is list && data.images.size() >= 1 && data.images.size() <= 20
+        && data.tags is list && data.tags.size() <= 12
+        && gh is string && gh.size() <= 1000 && gh.matches('^(https?://.+)?$')
+        && lv is string && lv.size() <= 1000 && lv.matches('^(https?://.+)?$')
+        && ac is string && ac.size() <= 20 && ac.matches('^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))?$')
+        && al is string && al.size() <= 20 && al.matches('^(#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}))?$')
+        && lid is number && lid >= -1000000 && lid <= 1000000000
+        && data.sortOrder is number && data.sortOrder >= -1000000 && data.sortOrder <= 1000000
+        && data.published is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validate the singleton siteSettings/profile document.
+    // Restricts keys strictly to photoUrl and updatedAt, bounds photoUrl size,
+    // blocks SVG/HTML/javascript URIs, and blocks path traversal under /images/.
+    function isValidProfileDoc(data) {
+      return data.keys().hasOnly(['photoUrl', 'updatedAt'])
+        && data.keys().hasAll(['photoUrl', 'updatedAt'])
+        && data.photoUrl is string
+        && data.photoUrl.size() >= 1
+        && data.photoUrl.size() <= 450000
+        && data.photoUrl.matches('^(https?://.+|/images/.+|data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+)$')
+        && !data.photoUrl.matches('^/images/.*\\.\\..*')
+        && data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /projects/{projectId} {
+      // Public visitors can read only published projects (queries must filter where('published', '==', true)).
+      // Verified admin can read both published and draft projects.
+      allow read: if resource.data.published == true || isAdmin();
+
+      // Only the verified admin can create projects, with full schema validation.
+      allow create: if isAdmin() && isValidProject(request.resource.data);
+
+      // Only the verified admin can update projects, with full schema validation
+      // and strict immutability on createdAt.
+      allow update: if isAdmin()
+        && isValidProject(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      // Only the verified admin can delete projects.
+      allow delete: if isAdmin();
+    }
+
+    match /siteSettings/{docId} {
+      // Publicly readable singleton so portfolio visitors can display the custom profile photo.
+      // Contains no PII (only photoUrl and updatedAt).
+      allow read: if docId == 'profile';
+
+      // Only the verified admin can create or update the profile photo, with full schema validation.
+      allow create, update: if docId == 'profile'
+        && isAdmin()
+        && isValidProfileDoc(request.resource.data);
+
+      // Only the verified admin can delete the profile photo (Reset to Default Photo).
+      allow delete: if docId == 'profile' && isAdmin();
+    }
+
+    // Default deny all other collections and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

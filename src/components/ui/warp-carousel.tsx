@@ -8,13 +8,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 export interface WarpCarouselProject {
-  id: number;
+  id: string | number;
+  legacyId?: number;
   title: string;
   description: string;
   image: string;
   tags: string[];
   githubUrl?: string;
   liveUrl?: string;
+  accentHex?: string;
+  altHex?: string;
 }
 
 interface WarpCarouselProps {
@@ -65,6 +68,46 @@ function shortestDiff(index: number, position: number, count: number): number {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+function hexToRgbTriplet(hex: string | undefined, fallback: string): string {
+  if (!hex) return fallback;
+  const cleaned = hex.trim().replace(/^#/, "");
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return fallback;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
+}
+
+function resolveProjectAccent(project: WarpCarouselProject): AccentPalette {
+  const numericKey =
+    typeof project.id === "number"
+      ? project.id
+      : typeof project.legacyId === "number"
+      ? project.legacyId
+      : undefined;
+  const base =
+    (numericKey !== undefined ? PROJECT_ACCENTS[numericKey] : undefined) ??
+    DEFAULT_ACCENT;
+  if (project.accentHex || project.altHex) {
+    const hex = project.accentHex || base.hex;
+    const altHex = project.altHex || base.altHex;
+    return {
+      hex,
+      altHex,
+      glow: hexToRgbTriplet(hex, base.glow),
+      rim: hexToRgbTriplet(altHex, base.rim),
+    };
+  }
+  return base;
 }
 
 function rgbTripletToVec3(triplet: string): THREE.Vector3 {
@@ -486,7 +529,7 @@ export function WarpCarousel({
   const wasJustSettledRef = useRef(true);
 
   const accents = useMemo(
-    () => projects.map((p) => PROJECT_ACCENTS[p.id] ?? DEFAULT_ACCENT),
+    () => projects.map((p) => resolveProjectAccent(p)),
     [projects]
   );
 

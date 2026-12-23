@@ -1,0 +1,24 @@
+{
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Abhay Portfolio CMS",
+        "supportEmail": "abhayrajrathi616@gmail.com",
+        "authorizedRedirectUris": [
+          "https://abhay-portfolio-cms.firebaseapp.com/__/auth/handler",
+          "http://localhost:5173",
+          "https://abhayportfolio-mauve.vercel.app"
+        ]
+      }
+    }
+  }
+}

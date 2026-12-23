@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useState } from "react";
-import { useRoutes, Routes, Route } from "react-router-dom";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { useRoutes, Routes, Route, useLocation } from "react-router-dom";
 import Home from "./components/home";
 import ThemeToggleButton from "./components/ThemeToggleButton";
 import Preloader from "./components/Preloader";
@@ -7,7 +7,11 @@ import ScrollProgressBar from "./components/ScrollProgressBar";
 import routes from "tempo-routes";
 import { Analytics } from "@vercel/analytics/react";
 
+const AdminPage = lazy(() => import("./pages/AdminPage"));
+
 function App() {
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith("/admin");
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -89,14 +93,22 @@ function App() {
 
   return (
     <>
-      {isLoading && <Preloader onComplete={() => setIsLoading(false)} />}
-      {!isLoading && <ScrollProgressBar />}
+      {!isAdminRoute && isLoading && <Preloader onComplete={() => setIsLoading(false)} />}
+      {!isAdminRoute && !isLoading && <ScrollProgressBar />}
       <Suspense fallback={<p>Loading...</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminPage isDarkMode={isDarkMode} onToggleTheme={toggleTheme} />
+            }
+          />
         </Routes>
         {import.meta.env.VITE_TEMPO === "true" && useRoutes(routes)}
-        <ThemeToggleButton isDarkMode={isDarkMode} onToggle={toggleTheme} />
+        {!isAdminRoute && (
+          <ThemeToggleButton isDarkMode={isDarkMode} onToggle={toggleTheme} />
+        )}
       </Suspense>
       <Analytics />
     </>

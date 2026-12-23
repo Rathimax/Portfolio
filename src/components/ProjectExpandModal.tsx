@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export interface ProjectModalData {
-  id: number;
+  id: string | number;
   title: string;
   description: string;
   detailedDescription: string;
