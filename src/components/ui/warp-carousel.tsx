@@ -156,6 +156,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uPadScale;
   uniform float uOpacity;
   uniform float uFocus;
+  uniform float uChromaActive;
   uniform float uVelWarp;
   uniform float uTime;
 
@@ -197,21 +198,30 @@ const FRAGMENT_SHADER = /* glsl */ `
     float edgeSign = vSignedNx >= 0.0 ? 1.0 : -1.0;
 
     // Subtle curved-glass barrel UV pull (keeps artwork readable & natural, zero harsh smear!)
+    // Guard pow() base away from 0 to avoid NaN in Safari/Metal GLSL
     vec2 refractedUv = cardUv;
     float radial = dot(centered, centered);
-    float bendPull = pow(vWarp, 1.3) * 0.14;
-    refractedUv.x = clamp(mix(cardUv.x, edgeSign > 0.0 ? 0.88 : 0.12, smoothstep(0.35, 1.0, vWarp) * 0.10), 0.002, 0.998);
+    float safeWarp = max(vWarp, 0.0);
+    float safeCorner = max(vCorner, 0.0);
+    float bendPull = safeWarp * pow(safeWarp + 1e-6, 0.3) * 0.14;
+    refractedUv.x = clamp(mix(cardUv.x, edgeSign > 0.0 ? 0.88 : 0.12, smoothstep(0.35, 1.0, safeWarp) * 0.10), 0.002, 0.998);
     refractedUv.y = clamp(0.5 + centered.y * (1.0 - radial * bendPull * 0.55), 0.002, 0.998);
 
     // Refined 9-band continuous optical dispersion (tight physical spread = silky glass refraction,
     // zero discrete rainbow double/ghost copies of text!)
-    float chromaSpread = (vWarp * 0.018 + vCorner * 0.022 + abs(uVelWarp) * 0.008 * vWarp);
+    float chromaSpread = (safeWarp * 0.018 + safeCorner * 0.022 + abs(uVelWarp) * 0.008 * safeWarp);
     vec2 dispDir = normalize(vec2(edgeSign * 1.0, centered.y * 1.45));
 
-    vec3 texColor;
-    if (chromaSpread < 0.0012) {
+    vec3 outCol;
+    float outsideOnly = 1.0 - bodyMask;
+    float haloAlpha = 0.0;
+
+    // Uniform-only branch: prevents divergent texture2D() mipmap derivatives across 2x2 pixel quads
+    // (which caused a 1px vertical seam where the card starts bending in Safari/Metal)
+    if (uChromaActive < 0.5) {
       // Razor-sharp single tap on centered flat hero card — true un-dulled image colors!
-      texColor = texture2D(uMap, clamp(cardUv, 0.002, 0.998)).rgb;
+      vec3 texColor = texture2D(uMap, clamp(cardUv, 0.002, 0.998)).rgb;
+      outCol = texColor * bodyMask;
     } else {
       vec3 acc = vec3(0.0);
       vec3 wSum = vec3(0.0);
@@ -224,21 +234,14 @@ const FRAGMENT_SHADER = /* glsl */ `
         acc += sCol * w;
         wSum += w;
       }
-      texColor = acc / max(wSum, vec3(0.001));
-    }
+      vec3 texColor = acc / max(wSum, vec3(0.001));
 
-    // Preserve natural image brightness & contrast (zero dull dark multiply or milky tint!)
-    vec3 bodyColor = texColor;
+      // Preserve natural image brightness & contrast (zero dull dark multiply or milky tint!)
+      outCol = texColor * bodyMask;
 
-    // Dynamic edge-sampled light bending: pull the actual color right from the card's
-    // own border pixels instead of hardcoded fixed neon cyan/magenta!
-    float warpHalo = smoothstep(0.08, 0.45, vWarp);
-    vec3 outCol = bodyColor * bodyMask;
-
-    float outsideOnly = 1.0 - bodyMask;
-    float haloAlpha = 0.0;
-
-    if (warpHalo > 0.001) {
+      // Dynamic edge-sampled light bending: pull the actual color right from the card's
+      // own border pixels instead of hardcoded fixed neon cyan/magenta!
+      float warpHalo = smoothstep(0.08, 0.45, safeWarp);
       vec3 edgeC = texture2D(uMap, clamp(cardUv, 0.02, 0.98)).rgb;
       vec3 edgeL = texture2D(uMap, clamp(cardUv + vec2(-0.028, 0.0), 0.02, 0.98)).rgb;
       vec3 edgeR = texture2D(uMap, clamp(cardUv + vec2(0.028, 0.0), 0.02, 0.98)).rgb;
@@ -253,13 +256,13 @@ const FRAGMENT_SHADER = /* glsl */ `
       float emitPower = smoothstep(0.08, 0.36, edgeValue);
 
       // Subtle inner specular lip matched to the card's own color
-      float innerRim = (1.0 - smoothstep(0.0, 0.016 + vCorner * 0.010, abs(sdf))) * bodyMask;
+      float innerRim = (1.0 - smoothstep(0.0, 0.016 + safeCorner * 0.010, abs(sdf))) * bodyMask;
       vec3 rimTint = mix(dynamicLight, vec3(1.0), 0.22);
-      outCol += rimTint * innerRim * (vWarp * 0.42 * emitPower);
+      outCol += rimTint * innerRim * (safeWarp * 0.42 * emitPower);
 
       // Smooth outer light bleed fading to alpha = 0 strictly before the quad edge (sdf = 0.095)
       float edgeFadeOut = 1.0 - smoothstep(0.030, 0.095, max(sdf, 0.0));
-      float outerFalloff = exp(-max(sdf, 0.0) * 32.0) * (vWarp * 0.85 + vCorner * 0.40) * warpHalo * edgeFadeOut * emitPower;
+      float outerFalloff = exp(-max(sdf, 0.0) * 32.0) * (safeWarp * 0.85 + safeCorner * 0.40) * warpHalo * edgeFadeOut * emitPower;
 
       // Straight-alpha output: keep raw dynamicLight RGB so low-alpha fade never darkens to gray
       outCol += dynamicLight * outsideOnly;
@@ -645,6 +648,7 @@ export function WarpCarousel({
           uReduced: { value: reducedMotionRef.current ? 1.0 : 0.0 },
           uOpacity: { value: 1 },
           uFocus: { value: i === 0 ? 1 : 0 },
+          uChromaActive: { value: i === 0 ? 0 : 1 },
           uTime: { value: 0 },
         },
       });
@@ -720,6 +724,8 @@ export function WarpCarousel({
             : clamp(1 - (absDiff - 1.18) / 0.56, 0, 1);
 
         const u = mat.uniforms;
+        const chromaActive =
+          !reduced && (absDiff > 0.02 || Math.abs(cardX) + cW * 0.72 > halfW * 0.78);
         u.uHalfW.value = halfW;
         u.uHalfH.value = halfH;
         u.uCardX.value = cardX;
@@ -730,6 +736,7 @@ export function WarpCarousel({
         u.uReduced.value = reduced ? 1.0 : 0.0;
         u.uOpacity.value = opacity;
         u.uFocus.value = focus;
+        u.uChromaActive.value = chromaActive ? 1.0 : 0.0;
         u.uTime.value = now * 0.001;
       }
 
