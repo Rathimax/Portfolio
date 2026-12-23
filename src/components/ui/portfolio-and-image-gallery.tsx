@@ -373,6 +373,26 @@ export const RadialScrollGallery = forwardRef<
                             })}
                         </ul>
                     </div>
+
+                    {/* Desktop center arch scroll cue (unmasked & positioned high enough for laptop viewports) */}
+                    <div
+                        aria-hidden="true"
+                        className={`pointer-events-none select-none absolute left-1/2 -translate-x-1/2 bottom-[152px] xl:bottom-[168px] z-20 flex flex-col items-center gap-1.5 text-center transition-opacity duration-500 ${
+                            hoveredIndex !== null ? 'opacity-20' : 'opacity-100'
+                        }`}
+                    >
+                        <div className="relative flex h-7 w-[18px] items-start justify-center rounded-full border border-foreground/30 p-1 dark:border-white/30">
+                            <span className="h-1.5 w-0.5 rounded-full bg-foreground/45 dark:bg-white/45 motion-safe:animate-bounce" />
+                        </div>
+                        <div className="space-y-0.5">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-foreground/45 dark:text-white/45">
+                                Scroll down to rotate
+                            </p>
+                            <p className="text-[10px] text-foreground/35 dark:text-white/35">
+                                Keep cursor here &amp; scroll
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </div>
         );

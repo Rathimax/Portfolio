@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Card,
   CardContent,
@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Award } from "lucide-react";
+import { Award, ChevronDown, Calendar, Hash } from "lucide-react";
 
 interface Certification {
   id: number;
@@ -65,6 +65,22 @@ const CertificationsSection: React.FC<CertificationsSectionProps> = ({
 }) => {
   const [flippedCards, setFlippedCards] = useState<Set<number>>(new Set());
   const [hoveredCard, setHoveredCard] = useState<number | null>(null);
+  const [expandedCertId, setExpandedCertId] = useState<number | null>(null);
+
+  const toggleExpanded = (certId: number) => {
+    setExpandedCertId((prev) => (prev === certId ? null : certId));
+  };
+
+  const getShortTitle = (title: string) =>
+    title.replace("Oracle Cloud Infrastructure ", "OCI ");
+
+  const getShortDate = (date: string) => {
+    const parts = date.replace(",", "").split(" ");
+    if (parts.length === 3) {
+      return `${parts[0].slice(0, 3)} ${parts[2]}`;
+    }
+    return date;
+  };
 
   const handleCardClick = (certId: number) => {
     setFlippedCards((prev) => {
@@ -98,7 +114,7 @@ const CertificationsSection: React.FC<CertificationsSectionProps> = ({
   };
 
   return (
-    <section className="py-20 px-4 md:px-8 lg:px-16 bg-transparent text-foreground transition-colors duration-300">
+    <section className="pt-12 pb-8 md:py-20 px-4 md:px-8 lg:px-16 bg-transparent text-foreground transition-colors duration-300">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -106,16 +122,148 @@ const CertificationsSection: React.FC<CertificationsSectionProps> = ({
         viewport={{ once: true }}
         className="max-w-7xl mx-auto"
       >
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+        <div className="text-center mb-10 md:mb-16">
+          <h2 className="text-3xl md:text-5xl font-bold mb-3 md:mb-4 text-gray-900 dark:text-white">
             CERTIFICATIONS & BADGES
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
             Professional certifications and achievements
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {/* ── Mobile: Sleek Horizontal Compact Glass Cards ── */}
+        <div className="md:hidden flex flex-col gap-4 max-w-[420px] mx-auto">
+          {certifications.map((cert, index) => {
+            const isExpanded = expandedCertId === cert.id;
+            return (
+              <motion.div
+                key={cert.id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: index * 0.08 }}
+                viewport={{ once: true }}
+                className="overflow-hidden rounded-[24px] border border-white/65 bg-white/30 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] dark:border-white/15 dark:bg-zinc-950/35 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+              >
+                <div className="p-4">
+                  {/* Top horizontal row: Badge + Info */}
+                  <div className="flex items-center gap-3.5">
+                    <div className="relative h-[74px] w-[74px] shrink-0 overflow-hidden rounded-2xl bg-black ring-1 ring-coral-adaptive/30 flex items-center justify-center">
+                      <img
+                        src={cert.image}
+                        alt={cert.title}
+                        className="h-full w-auto max-w-none object-contain scale-[1.08]"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-foreground/65 dark:text-white/65">
+                          {cert.issuer}
+                        </span>
+                        <span className="h-1 w-1 rounded-full bg-coral-adaptive/50" />
+                        <span className="text-[10px] font-medium text-foreground/60 dark:text-white/60">
+                          {getShortDate(cert.date)}
+                        </span>
+                      </div>
+
+                      <h3 className="text-[14px] font-bold leading-snug text-foreground line-clamp-2">
+                        {getShortTitle(cert.title)}
+                      </h3>
+                    </div>
+                  </div>
+
+                  {/* Action row */}
+                  <div className="mt-3.5 flex items-center gap-2">
+                    {cert.pdfUrl && (
+                      <Button
+                        size="sm"
+                        className="h-9 flex-1 rounded-full bg-foreground px-4 text-xs font-semibold text-background transition-transform active:scale-95"
+                        asChild
+                      >
+                        <a
+                          href={cert.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Award className="mr-1.5 h-3.5 w-3.5" />
+                          View Certificate
+                        </a>
+                      </Button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => toggleExpanded(cert.id)}
+                      aria-expanded={isExpanded}
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-foreground/15 bg-white/45 px-3.5 text-xs font-medium text-foreground backdrop-blur-sm transition-colors hover:bg-white/65 active:scale-95 dark:border-white/15 dark:bg-white/10 dark:hover:bg-white/15"
+                    >
+                      Details
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-300 ${
+                          isExpanded ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Expandable details drawer */}
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-foreground/10 dark:border-white/10 px-4 pb-4 pt-3 space-y-3">
+                        <p className="text-[11px] font-semibold text-foreground/85 leading-snug">
+                          {cert.title}
+                        </p>
+                        <p className="text-xs leading-relaxed text-foreground/70 dark:text-white/70">
+                          {cert.detailedDescription}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 pt-0.5 text-[11px]">
+                          <div className="rounded-xl border border-foreground/10 bg-white/40 px-2.5 py-2 dark:border-white/10 dark:bg-white/5">
+                            <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              <Calendar className="h-2.5 w-2.5 text-coral-adaptive" />
+                              Issued
+                            </span>
+                            <span className="mt-0.5 block font-medium text-foreground/85">
+                              {cert.date}
+                            </span>
+                          </div>
+                          <div className="rounded-xl border border-foreground/10 bg-white/40 px-2.5 py-2 dark:border-white/10 dark:bg-white/5">
+                            <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              <Calendar className="h-2.5 w-2.5 text-coral-adaptive" />
+                              Valid Until
+                            </span>
+                            <span className="mt-0.5 block font-medium text-foreground/85">
+                              {cert.validUntil}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="rounded-xl border border-coral-adaptive/20 bg-coral-adaptive/10 px-2.5 py-2">
+                          <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider text-coral-adaptive">
+                            <Hash className="h-2.5 w-2.5" />
+                            Credential ID
+                          </span>
+                          <span className="mt-0.5 block font-mono text-[11px] font-semibold text-foreground/90 select-all">
+                            {cert.credentialId}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* ── Desktop: Unchanged original flip cards ── */}
+        <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {certifications.map((cert) => {
             const isFlipped = flippedCards.has(cert.id);
             return (

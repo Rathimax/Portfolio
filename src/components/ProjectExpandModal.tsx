@@ -170,15 +170,15 @@ export default function ProjectExpandModal({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.22, delay: 0.2 }}
             >
-              {/* ── Top Bar — floats above image with no background seam ── */}
-              <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-6 py-4">
-                <div className="flex gap-2">
+              {/* ── Top Bar — in-flow bar on mobile (no overlap), floating on desktop ── */}
+              <div className="relative lg:absolute lg:top-0 lg:left-0 lg:right-0 z-20 shrink-0 flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-4 bg-cloud-dancer/95 dark:bg-black/95 lg:bg-transparent lg:dark:bg-transparent backdrop-blur-md lg:backdrop-blur-none border-b border-border/50 lg:border-b-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   {project.githubUrl && (
                     <Button
                       asChild
                       size="sm"
                       variant="outline"
-                      className="border-border bg-background/80 text-foreground hover:bg-muted backdrop-blur-sm h-8 text-xs"
+                      className="border-border bg-background/80 text-foreground hover:bg-muted backdrop-blur-sm h-8 text-xs whitespace-nowrap shrink-0"
                     >
                       <a
                         href={project.githubUrl}
@@ -195,7 +195,7 @@ export default function ProjectExpandModal({
                     <Button
                       asChild
                       size="sm"
-                      className="bg-coral hover:bg-coral-deep text-black h-8 text-xs font-semibold"
+                      className="bg-coral hover:bg-coral-deep text-black h-8 text-xs font-semibold whitespace-nowrap shrink-0"
                     >
                       <a
                         href={project.liveUrl}
@@ -212,29 +212,31 @@ export default function ProjectExpandModal({
                     <Button
                       size="sm"
                       variant="outline"
-                      className="border-coral-adaptive/30 bg-coral-adaptive/10 text-coral-adaptive h-8 text-xs font-semibold hover:bg-coral-adaptive/10 hover:text-coral-adaptive cursor-default"
+                      className="border-coral-adaptive/30 bg-coral-adaptive/10 text-coral-adaptive h-8 text-[11px] sm:text-xs font-semibold hover:bg-coral-adaptive/10 hover:text-coral-adaptive cursor-default whitespace-nowrap shrink-0"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      (You are currently on the portfolio)
+                      <span className="sm:hidden">Currently viewing</span>
+                      <span className="hidden sm:inline">(You are currently on the portfolio)</span>
                     </Button>
                   )}
                 </div>
 
                 <button
                   onClick={onClose}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-muted hover:bg-muted/80 border border-border backdrop-blur-sm transition-all duration-200 hover:scale-105 text-sm font-medium text-foreground"
+                  className="shrink-0 whitespace-nowrap flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-muted hover:bg-muted/80 border border-border backdrop-blur-sm transition-all duration-200 hover:scale-105 text-xs sm:text-sm font-medium text-foreground"
                   aria-label="Back to projects"
                 >
-                  Back to projects
-                  <ArrowRight className="w-4 h-4" />
+                  <span className="sm:hidden">Back</span>
+                  <span className="hidden sm:inline">Back to projects</span>
+                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 </button>
               </div>
 
               {/* ── Main Layout ── */}
-              <div className="flex flex-col lg:flex-row h-full overflow-y-auto lg:overflow-hidden">
+              <div className="flex flex-col lg:flex-row flex-1 min-h-0 lg:h-full overflow-y-auto lg:overflow-hidden">
                 {/* ── Image Gallery Side (Bento Grid) ── */}
-                <div className="relative w-full lg:w-1/2 flex-shrink-0 lg:h-full lg:p-8 lg:pt-24 lg:pb-8 overflow-y-auto custom-scrollbar">
-                  <div className="px-4 lg:px-0 mb-6 flex items-center justify-between">
+                <div className="relative w-full lg:w-1/2 flex-shrink-0 pt-5 lg:h-full lg:p-8 lg:pt-24 lg:pb-8 lg:overflow-y-auto custom-scrollbar">
+                  <div className="px-4 lg:px-0 mb-4 lg:mb-6 flex items-center justify-between">
                     <h3 className="text-xl font-semibold text-foreground/80 tracking-tight">Project Showcase</h3>
                   </div>
                   <div className="p-4 lg:p-0 pt-0">

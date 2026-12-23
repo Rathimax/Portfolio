@@ -55,7 +55,7 @@ const ContactSection = () => {
       label: "Instagram",
     },
     {
-      href: "https://abhayrajrathiportfolio.netlify.app",
+      href: "https://abhayportfolio-mauve.vercel.app",
       icon: <Globe className="w-5 h-5 text-foreground" />,
       label: "Portfolio",
     },
@@ -69,7 +69,7 @@ const ContactSection = () => {
   return (
     <section
       id="contact"
-      className="pt-16 md:pt-20 pb-8 px-4 md:px-8 lg:px-16 bg-transparent"
+      className="pt-8 md:pt-20 pb-5 sm:pb-8 px-4 md:px-8 lg:px-16 bg-transparent"
     >
       <div className="max-w-6xl mx-auto">
         <motion.div
@@ -77,16 +77,16 @@ const ContactSection = () => {
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
           viewport={{ once: true }}
-          className="text-center mb-12"
+          className="text-center mb-6 sm:mb-12"
         >
-          <h2 className="text-3xl md:text-5xl font-bold mb-4 text-gray-900 dark:text-white">
+          <h2 className="text-3xl md:text-5xl font-bold mb-3 sm:mb-4 text-gray-900 dark:text-white">
             FIND ME ON
           </h2>
-          <p className="text-base md:text-lg text-muted-foreground mb-8">
+          <p className="text-base md:text-lg text-muted-foreground mb-6 sm:mb-8">
             Feel free to connect with me
           </p>
 
-          <div className="flex flex-wrap justify-center gap-6 mb-12">
+          <div className="flex flex-wrap justify-center gap-5 sm:gap-6 mb-6 sm:mb-12">
             {socialLinks.map((link, index) => (
               <SocialLink
                 key={index}
@@ -97,19 +97,19 @@ const ContactSection = () => {
             ))}
           </div>
 
-          <div className="mt-12 flex flex-wrap justify-center gap-6">
+          <div className="mt-8 sm:mt-12 flex flex-nowrap sm:flex-wrap justify-center gap-2.5 sm:gap-6 max-w-[420px] sm:max-w-none mx-auto">
             <motion.div
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="inline-block"
+              className="flex-1 sm:flex-none min-w-0 sm:inline-block"
             >
               <Button
-                className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 md:px-8 py-4 md:py-6 h-auto text-base md:text-lg font-medium flex items-center gap-2"
+                className="w-full sm:w-auto justify-center bg-primary hover:bg-primary/90 text-primary-foreground px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 h-auto text-xs sm:text-base md:text-lg font-medium flex items-center gap-1.5 sm:gap-2 whitespace-nowrap"
                 onClick={() => {
                   window.open("/Resume_Abhay_Raj_Rathi.pdf", "_blank");
                 }}
               >
-                <FileText className="w-5 h-5" />
+                <FileText className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                 Download Resume
               </Button>
             </motion.div>
@@ -117,21 +117,21 @@ const ContactSection = () => {
             <motion.div
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="inline-block"
+              className="flex-1 sm:flex-none min-w-0 sm:inline-block"
             >
               <Button
                 variant="outline"
-                className="border-primary text-primary hover:bg-primary/10 px-6 md:px-8 py-4 md:py-6 h-auto text-base md:text-lg font-medium flex items-center gap-2 bg-transparent"
+                className="w-full sm:w-auto justify-center border-primary text-primary hover:bg-primary/10 px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 h-auto text-xs sm:text-base md:text-lg font-medium flex items-center gap-1.5 sm:gap-2 bg-transparent whitespace-nowrap"
                 onClick={() => setIsModalOpen(true)}
               >
-                <Mail className="w-5 h-5" />
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
                 Email / Contact Me
               </Button>
             </motion.div>
           </div>
         </motion.div>
 
-        <div className="mt-20 border-t border-border pt-8">
+        <div className="mt-8 sm:mt-20 border-t border-border pt-5 sm:pt-8">
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
@@ -140,7 +140,7 @@ const ContactSection = () => {
             className="text-center"
           >
             <div>
-              <div className="inline-block bg-muted text-muted-foreground px-4 py-2 rounded-md">
+              <div className="inline-block bg-muted text-muted-foreground px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-base rounded-md">
                 <span className="font-semibold">Blogs</span> — Coming Soon
               </div>
             </div>

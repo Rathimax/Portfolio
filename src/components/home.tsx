@@ -53,7 +53,7 @@ const Home = () => {
       </motion.div>
 
       {/* Footer */}
-      <footer className="py-8 text-center text-sm text-coral-adaptive border-t border-gray-200 dark:border-gray-800 transition-colors duration-300">
+      <footer className="py-4 sm:py-8 text-center text-xs sm:text-sm space-y-0.5 sm:space-y-0 text-coral-adaptive border-t border-gray-200 dark:border-gray-800 transition-colors duration-300">
         <p>Designed and Developed by ABHAY RAJ RATHI</p>
         <p>Copyright © 2025 ARR</p>
       </footer>

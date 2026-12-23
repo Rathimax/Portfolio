@@ -3,17 +3,9 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { RadialScrollGallery, useIsDesktop } from '@/components/ui/portfolio-and-image-gallery';
-import { ArrowUpRight, Github, ExternalLink } from 'lucide-react';
+import { WarpCarousel, WarpCarouselProject } from '@/components/ui/warp-carousel';
+import { ArrowUpRight } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import ProjectExpandModal, { ProjectModalData } from "@/components/ProjectExpandModal";
 
 interface Project {
@@ -264,24 +256,30 @@ const projects: Project[] = [
 
 export default function DemoRadialScrollGalleryBento() {
     const isDesktop = useIsDesktop(1024);
-    const [flippedCards, setFlippedCards] = useState<Set<number>>(new Set());
 
     // Modal state
     const [selectedProject, setSelectedProject] = useState<ProjectModalData | null>(null);
     const [originRect, setOriginRect] = useState<DOMRect | null>(null);
 
-    const handleCardClick = (projectId: number) => {
-        if (isDesktop) return; // Desktop uses expand modal, not flip
-        setFlippedCards((prev) => {
-            const newSet = new Set(prev);
-            if (newSet.has(projectId)) {
-                newSet.delete(projectId);
-            } else {
-                newSet.add(projectId);
-            }
-            return newSet;
-        });
-    };
+    const handleMobileExplore = useCallback(
+        (project: WarpCarouselProject, cardEl: HTMLDivElement | null) => {
+            const fullProject = projects.find((p) => p.id === project.id);
+            if (!fullProject) return;
+            setOriginRect(cardEl ? cardEl.getBoundingClientRect() : null);
+            setSelectedProject({
+                id: fullProject.id,
+                title: fullProject.title,
+                description: fullProject.description,
+                detailedDescription: fullProject.detailedDescription,
+                features: fullProject.features,
+                images: fullProject.images,
+                tags: fullProject.tags,
+                githubUrl: fullProject.githubUrl,
+                liveUrl: fullProject.liveUrl,
+            });
+        },
+        []
+    );
 
     const handleDesktopCardClick = useCallback(
         (project: Project, e: React.MouseEvent<HTMLDivElement>) => {
@@ -325,12 +323,21 @@ export default function DemoRadialScrollGalleryBento() {
                         <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
                             A showcase of my design and development work
                         </p>
-                        <p className="text-xs md:text-sm text-muted-foreground/70 max-w-2xl mx-auto mt-1 italic">
+                        <p className="hidden lg:block text-xs md:text-sm text-muted-foreground/70 max-w-2xl mx-auto mt-1 italic">
                             (Tap on any card to explore project details)
+                        </p>
+                        <p className="lg:hidden text-xs text-muted-foreground/70 max-w-2xl mx-auto mt-1 italic">
+                            (Swipe to spin · Tap centered card to explore)
                         </p>
                     </motion.div>
                 </div>
 
+                {!isDesktop ? (
+                    <WarpCarousel
+                        projects={projects}
+                        onExplore={handleMobileExplore}
+                    />
+                ) : (
                 <RadialScrollGallery
                     className="pt-0 pb-20"
                     baseRadius={700}
@@ -342,136 +349,6 @@ export default function DemoRadialScrollGalleryBento() {
                     {(hoveredIndex) =>
                         projects.map((project, index) => {
                             const isActive = hoveredIndex === index;
-                            const isFlipped = flippedCards.has(project.id);
-
-                            if (!isDesktop) {
-                                return (
-                                    <div
-                                        key={project.id}
-                                        className="w-full h-full [perspective:1000px] cursor-pointer"
-                                        onClick={() => handleCardClick(project.id)}
-                                        onMouseLeave={() => {
-                                            if (!isDesktop) {
-                                                setFlippedCards((prev) => {
-                                                    const newSet = new Set(prev);
-                                                    newSet.delete(project.id);
-                                                    return newSet;
-                                                });
-                                            }
-                                        }}
-                                    >
-                                        <div className={`relative w-full h-full transition-all duration-500 [transform-style:preserve-3d] ${isFlipped ? '[transform:rotateY(180deg)]' : ''}`}>
-                                            {/* Front Face */}
-                                            <Card className="absolute inset-0 w-full h-full flex flex-col overflow-hidden border border-border bg-background text-left [backface-visibility:hidden]">
-                                                <div className="h-40 shrink-0 overflow-hidden">
-                                                    <img
-                                                        src={project.image}
-                                                        alt={project.title}
-                                                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                                                    />
-                                                </div>
-                                                <CardHeader className="pb-2">
-                                                    <CardTitle className="text-lg font-bold">{project.title}</CardTitle>
-                                                    <CardDescription className="line-clamp-2 text-xs text-muted-foreground">{project.description}</CardDescription>
-                                                </CardHeader>
-                                                <CardContent className="flex-grow pb-4 overflow-hidden">
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {project.tags.map((tag, idx) => (
-                                                            <Badge
-                                                                key={idx}
-                                                                variant="secondary"
-                                                                className="px-2 py-0.5 text-[9px] bg-primary/10 text-primary border-none font-medium"
-                                                            >
-                                                                {tag}
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
-                                                    <p className="mt-4 text-[9px] text-primary/60 font-medium uppercase tracking-wider">Tap to view details</p>
-                                                </CardContent>
-                                                <CardFooter className="flex justify-between items-center pt-0 pb-6 px-4 mt-auto border-t border-border/10 bg-background/50">
-                                                    {project.githubUrl && (
-                                                        <Button variant="outline" size="sm" className="h-8 text-xs rounded-md transition-all duration-300 hover:bg-primary/5 hover:text-primary px-3 w-fit" asChild onClick={(e) => e.stopPropagation()}>
-                                                            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                                                                <Github className="mr-1.5 h-3.5 w-3.5" />
-                                                                Code
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                    {project.liveUrl && project.title !== "Coming Soon" && project.title !== "Portfolio Website" && (
-                                                        <Button variant="default" size="sm" className="h-8 text-xs rounded-md shadow-sm transition-all duration-300 hover:shadow-md active:scale-95 px-3 w-fit" asChild onClick={(e) => e.stopPropagation()}>
-                                                            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                                                                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                                                                Live Demo
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                    {project.liveUrl && project.title === "Portfolio Website" && (
-                                                        <Button variant="outline" size="sm" className="h-8 text-[10px] rounded-md px-3 w-fit border-primary/20 bg-primary/5 text-primary/80 hover:bg-primary/5 hover:text-primary/80 cursor-default" onClick={(e) => e.stopPropagation()}>
-                                                            (You are currently on the portfolio)
-                                                        </Button>
-                                                    )}
-                                                </CardFooter>
-                                            </Card>
-
-                                            {/* Back Face */}
-                                            <Card className="absolute inset-0 w-full h-full flex flex-col overflow-hidden border border-border bg-gradient-to-br from-background via-primary/[0.02] to-background text-left [backface-visibility:hidden] [transform:rotateY(180deg)]">
-                                                <CardHeader className="pb-2 border-b border-border/50">
-                                                    <CardTitle className="text-lg font-bold text-primary">{project.title}</CardTitle>
-                                                    <CardDescription className="text-xs font-semibold uppercase tracking-widest text-primary/60">Project Overview</CardDescription>
-                                                </CardHeader>
-                                                <CardContent className="flex-grow py-4 overflow-y-auto custom-scrollbar">
-                                                    <div className="text-xs leading-relaxed text-muted-foreground mb-4 space-y-2">
-                                                        {project.detailedDescription ? (
-                                                            <p>{project.detailedDescription}</p>
-                                                        ) : (
-                                                            <ul className="list-disc pl-4 space-y-1 text-xs text-muted-foreground/90">
-                                                                {project.features?.map((feature, fIdx) => (
-                                                                    <li key={fIdx}>{feature}</li>
-                                                                ))}
-                                                            </ul>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {project.tags.map((tag, idx) => (
-                                                            <Badge
-                                                                key={idx}
-                                                                variant="secondary"
-                                                                className="px-2 py-0.5 text-[9px] bg-primary/20 text-primary border-none font-semibold"
-                                                            >
-                                                                {tag}
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
-                                                    <p className="mt-6 text-[9px] text-primary/60 font-medium uppercase tracking-wider">Tap to go back</p>
-                                                </CardContent>
-                                                <CardFooter className="flex justify-between items-center pt-0 pb-6 px-4 mt-auto border-t border-border/50 bg-background/50">
-                                                    {project.githubUrl && (
-                                                        <Button variant="outline" size="sm" className="h-8 text-xs rounded-md transition-all duration-300 hover:bg-primary/5 hover:text-primary px-3 w-fit" asChild onClick={(e) => e.stopPropagation()}>
-                                                            <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                                                                <Github className="mr-1.5 h-3.5 w-3.5" />
-                                                                Code
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                    {project.liveUrl && project.title !== "Coming Soon" && project.title !== "Portfolio Website" && (
-                                                        <Button variant="default" size="sm" className="h-8 text-xs rounded-md shadow-sm transition-all duration-300 hover:shadow-md active:scale-95 px-3 w-fit" asChild onClick={(e) => e.stopPropagation()}>
-                                                            <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                                                                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                                                                Live Demo
-                                                            </a>
-                                                        </Button>
-                                                    )}
-                                                    {project.liveUrl && project.title === "Portfolio Website" && (
-                                                        <Button variant="outline" size="sm" className="h-8 text-[10px] rounded-md px-3 w-fit border-primary/20 bg-primary/5 text-primary/80 hover:bg-primary/5 hover:text-primary/80 cursor-default" onClick={(e) => e.stopPropagation()}>
-                                                            (You are currently on the portfolio)
-                                                        </Button>
-                                                    )}
-                                                </CardFooter>
-                                            </Card>
-                                        </div>
-                                    </div>
-                                );
-                            }
 
                             // ── Desktop Card ──
                             return (
@@ -529,6 +406,7 @@ export default function DemoRadialScrollGalleryBento() {
                         })
                     }
                 </RadialScrollGallery>
+                )}
             </section>
 
             {/* Modal — rendered outside section to avoid z-index / overflow clipping */}
