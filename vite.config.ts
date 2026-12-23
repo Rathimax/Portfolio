@@ -22,5 +22,19 @@ export default defineConfig({
   server: {
     // @ts-ignore
     allowedHosts: true,
-  }
+  },
+  build: {
+    chunkSizeWarningLimit: 650,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router", "react-router-dom"],
+          "vendor-firebase-core": ["firebase/app", "firebase/auth", "firebase/storage"],
+          "vendor-firebase-firestore": ["firebase/firestore"],
+          "vendor-three": ["three"],
+          "vendor-motion": ["framer-motion", "motion", "gsap"],
+        },
+      },
+    },
+  },
 });
