@@ -104,7 +104,7 @@ function App() {
             }
           />
         </Routes>
-        {!isAdminRoute && (
+        {!isAdminRoute && !isLoading && (
           <ThemeToggleButton isDarkMode={isDarkMode} onToggle={toggleTheme} />
         )}
       </Suspense>

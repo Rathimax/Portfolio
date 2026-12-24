@@ -49,7 +49,7 @@ const HeroSection = () => {
   }, []);
 
   return (
-    <section ref={sectionRef} className="relative min-h-screen w-full flex flex-col items-center justify-center bg-cloud-dancer dark:bg-black text-black dark:text-white overflow-hidden transition-colors duration-300">
+    <section id="hero" ref={sectionRef} className="relative min-h-screen w-full flex flex-col items-center justify-center bg-cloud-dancer dark:bg-black text-black dark:text-white overflow-hidden transition-colors duration-300">
 
       {/* Shader Animation Background */}
       <ShaderAnimation />
