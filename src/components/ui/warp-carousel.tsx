@@ -586,13 +586,17 @@ export function WarpCarousel({
     const canvas = canvasRef.current;
     if (!canvas || count === 0) return;
 
+    const isMobileViewport = window.innerWidth < 768;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
         alpha: true,
-        antialias: true,
-        powerPreference: 'high-performance',
+        // Card silhouettes are already SDF anti-aliased in the fragment shader,
+        // so disabling MSAA on mobile cuts GPU memory bandwidth dramatically.
+        antialias: !isMobileViewport,
+        powerPreference: 'default',
       });
     } catch {
       setWebglFailed(true);
@@ -601,7 +605,7 @@ export function WarpCarousel({
 
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.75 : 2));
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
@@ -633,14 +637,18 @@ export function WarpCarousel({
     };
     syncViewport();
 
+    const texW = isMobileViewport ? 512 : 768;
+    const texH = isMobileViewport ? 676 : 1014;
+    const anisoLimit = isMobileViewport ? 2 : 4;
+
     for (let i = 0; i < count; i++) {
       const project = projects[i];
       const accent = accents[i];
 
-      // 768x1014 crisp Retina card texture (scaled proportionally inside drawProjectTexture)
+      // 512x676 on mobile (~56% less GPU VRAM, still >2.7x supersampled for ~185px cards!)
       const texCanvas = document.createElement('canvas');
-      texCanvas.width = 768;
-      texCanvas.height = 1014;
+      texCanvas.width = texW;
+      texCanvas.height = texH;
       drawProjectTexture(texCanvas, project, i, accent, null);
       offscreenCanvases.push(texCanvas);
 
@@ -652,7 +660,7 @@ export function WarpCarousel({
       texture.generateMipmaps = true;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       texture.magFilter = THREE.LinearFilter;
-      texture.anisotropy = Math.min(8, maxAniso);
+      texture.anisotropy = Math.min(anisoLimit, maxAniso);
       texture.needsUpdate = true;
       textures.push(texture);
 
@@ -846,8 +854,50 @@ export function WarpCarousel({
       rafId = requestAnimationFrame(tick);
     };
 
+    let contextLost = false;
+    let isInViewport = true;
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      contextLost = true;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      setWebglFailed(true);
+    };
+
+    const onContextRestored = () => {
+      contextLost = false;
+      setWebglFailed(false);
+      syncViewport();
+      textures.forEach((t) => {
+        t.needsUpdate = true;
+      });
+      updateScene(performance.now());
+    };
+
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        const nextVisible = entries.some((entry) => entry.isIntersecting);
+        const becameVisible = nextVisible && !isInViewport;
+        isInViewport = nextVisible;
+        if (becameVisible && !disposed && !contextLost) {
+          updateScene(performance.now());
+        } else if (!isInViewport && rafId !== null && !draggingRef.current) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      },
+      { rootMargin: '180px' }
+    );
+    if (stageRef.current) io.observe(stageRef.current);
+
     const wake = () => {
-      if (disposed || rafId !== null) return;
+      if (disposed || contextLost || !isInViewport || rafId !== null) return;
       prevTime = performance.now();
       rafId = requestAnimationFrame(tick);
     };
@@ -858,9 +908,16 @@ export function WarpCarousel({
 
     return () => {
       disposed = true;
+      io.disconnect();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       if (rafId !== null) cancelAnimationFrame(rafId);
       wakeRef.current = () => {};
       textures.forEach((t) => t.dispose());
+      offscreenCanvases.forEach((c) => {
+        c.width = 0;
+        c.height = 0;
+      });
       materials.forEach((m) => m.dispose());
       geometry.dispose();
       renderer.dispose();

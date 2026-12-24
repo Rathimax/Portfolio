@@ -114,7 +114,6 @@ export default function DemoRadialScrollGalleryBento() {
 
                 {!isDesktop ? (
                     <WarpCarousel
-                        key={`warp-${galleryKey}`}
                         projects={carouselProjects}
                         onExplore={handleMobileExplore}
                     />

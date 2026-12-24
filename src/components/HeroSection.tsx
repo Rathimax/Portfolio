@@ -11,10 +11,31 @@ const HeroSection = () => {
   const [isAnimating, setIsAnimating] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
-  const nameParts = useMemo(() => [
-    { text: "I'M ", color: "#FFFFFF" },
-    { text: "ABHAY RAJ RATHI", color: "#D4776B" }
-  ], []);
+  const [isDarkTheme, setIsDarkTheme] = useState(() =>
+    typeof document !== "undefined"
+      ? document.documentElement.classList.contains("dark")
+      : true
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.attributeName === "class") {
+          setIsDarkTheme(document.documentElement.classList.contains("dark"));
+        }
+      }
+    });
+    observer.observe(document.documentElement, { attributes: true });
+    return () => observer.disconnect();
+  }, []);
+
+  const nameParts = useMemo(
+    () => [
+      { text: "I'M ", color: isDarkTheme ? "#FFFFFF" : "#111827" },
+      { text: "ABHAY RAJ RATHI", color: "#D4776B" },
+    ],
+    [isDarkTheme]
+  );
 
 
 

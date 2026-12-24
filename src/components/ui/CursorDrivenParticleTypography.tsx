@@ -62,64 +62,50 @@ class Particle {
     this.opacity = isAmbient ? 0.2 + Math.random() * 0.5 : 1;
   }
 
-  update(mouseX: number, mouseY: number) {
+  update(mouseX: number, mouseY: number, now: number) {
     const dx = mouseX - this.x;
     const dy = mouseY - this.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const distSq = dx * dx + dy * dy;
     const interactionRadius = 120;
 
-    if (distance < interactionRadius && mouseX !== -1000 && mouseY !== -1000) {
-      const forceDirectionX = dx / distance;
-      const forceDirectionY = dy / distance;
+    if (
+      distSq < interactionRadius * interactionRadius &&
+      distSq > 0.01 &&
+      mouseX !== -1000 &&
+      mouseY !== -1000
+    ) {
+      const distance = Math.sqrt(distSq);
       const force = (interactionRadius - distance) / interactionRadius;
-
-      const repulsionX = forceDirectionX * force * this.dispersion;
-      const repulsionY = forceDirectionY * force * this.dispersion;
-
-      this.vx -= repulsionX;
-      this.vy -= repulsionY;
+      const push = force * this.dispersion;
+      this.vx -= (dx / distance) * push;
+      this.vy -= (dy / distance) * push;
     }
 
     if (this.isAmbient) {
-      this.vx += this.driftX;
-      this.vy += this.driftY;
-      this.vx *= 0.96; // More friction for ambient
-      this.vy *= 0.96;
+      this.vx = (this.vx + this.driftX) * 0.96;
+      this.vy = (this.vy + this.driftY) * 0.96;
 
-      // Wrap-around or return-to-origin logic for ambient
-      const distFromOrigin = Math.sqrt(
-        Math.pow(this.x - this.originX, 2) + Math.pow(this.y - this.originY, 2)
-      );
-
-      if (distFromOrigin > 100) {
-        this.vx += (this.originX - this.x) * 0.002;
-        this.vy += (this.originY - this.y) * 0.002;
+      const ox = this.x - this.originX;
+      const oy = this.y - this.originY;
+      if (ox * ox + oy * oy > 10000) {
+        this.vx -= ox * 0.002;
+        this.vy -= oy * 0.002;
       }
 
-      // Small chance to change drift
       if (Math.random() > 0.98) {
         this.driftX = (Math.random() - 0.5) * 0.2;
         this.driftY = (Math.random() - 0.5) * 0.2;
       }
 
-      // Pulse opacity
-      this.opacity = 0.3 + Math.abs(Math.sin(Date.now() * 0.001)) * 0.4;
-
-      // Pulse size slightly if ambient
-      this.size = 0.8 + Math.abs(Math.sin(Date.now() * 0.002)) * 0.6;
+      this.opacity = 0.3 + Math.abs(Math.sin(now * 0.001)) * 0.4;
+      this.size = 0.8 + Math.abs(Math.sin(now * 0.002)) * 0.6;
     } else {
-      this.vx += (this.originX - this.x) * this.returnSpd;
-      this.vy += (this.originY - this.y) * this.returnSpd;
+      this.vx = (this.vx + (this.originX - this.x) * this.returnSpd) * 0.85;
+      this.vy = (this.vy + (this.originY - this.y) * this.returnSpd) * 0.85;
 
-      this.vx *= 0.85;
-      this.vy *= 0.85;
-
-      const distToOrigin = Math.sqrt(
-        Math.pow(this.x - this.originX, 2) +
-          Math.pow(this.y - this.originY, 2)
-      );
-
-      if (distToOrigin < 1 && Math.random() > 0.99) {
+      const ox = this.x - this.originX;
+      const oy = this.y - this.originY;
+      if (ox * ox + oy * oy < 1 && Math.random() > 0.99) {
         this.vx += (Math.random() - 0.5) * 0.05;
         this.vy += (Math.random() - 0.5) * 0.05;
       }
@@ -127,16 +113,6 @@ class Particle {
 
     this.x += this.vx;
     this.y += this.vy;
-  }
-
-  draw(ctx: CanvasRenderingContext2D) {
-    ctx.save();
-    ctx.globalAlpha = this.opacity;
-    ctx.fillStyle = this.color;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
 }
 
@@ -154,16 +130,21 @@ export function CursorDrivenParticleTypography({
 }: CursorDrivenParticleTypographyProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const buffer = 150; // Extra room for particles to fly without clipping
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
 
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    // Do NOT pass willReadFrequently on the display canvas — let it stay GPU-accelerated!
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    let animationFrameId: number;
+    let animationFrameId: number | null = null;
+    let resizeTimer: number | null = null;
+    let disposed = false;
+    let isVisible = true;
+    let isTabVisible = document.visibilityState === "visible";
     let particles: Particle[] = [];
 
     let mouseX = -1000;
@@ -173,27 +154,37 @@ export function CursorDrivenParticleTypography({
     let containerHeight = 0;
     let canvasWidth = 0;
     let canvasHeight = 0;
+    let buffer = 150;
+    let lastInitWidth = 0;
 
     const init = () => {
-      const container = containerRef.current;
-      if (!container) return;
+      if (disposed || !container) return;
 
-      containerWidth = container.clientWidth;
-      containerHeight = container.clientHeight;
+      const nextW = container.clientWidth;
+      const nextH = container.clientHeight;
+      if (nextW <= 0 || nextH <= 0) return;
+
+      containerWidth = nextW;
+      containerHeight = nextH;
+      lastInitWidth = nextW;
+
+      const isMobile = nextW < 768;
+      // Smaller overflow buffer & capped DPR on mobile keeps canvas RAM ~6x lower
+      buffer = isMobile ? 56 : 150;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+
       canvasWidth = containerWidth + buffer * 2;
       canvasHeight = containerHeight + buffer * 2;
 
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = canvasWidth * dpr;
-      canvas.height = canvasHeight * dpr;
+      canvas.width = Math.round(canvasWidth * dpr);
+      canvas.height = Math.round(canvasHeight * dpr);
       canvas.style.width = `${canvasWidth}px`;
       canvas.style.height = `${canvasHeight}px`;
       canvas.style.position = "absolute";
       canvas.style.left = `-${buffer}px`;
       canvas.style.top = `-${buffer}px`;
 
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       const computedStyle = window.getComputedStyle(container);
       const textColor = color || computedStyle.color || "#000000";
@@ -201,36 +192,41 @@ export function CursorDrivenParticleTypography({
       const offCanvas = document.createElement("canvas");
       offCanvas.width = canvas.width;
       offCanvas.height = canvas.height;
-      const offCtx = offCanvas.getContext("2d");
+      const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
       if (!offCtx) return;
 
       offCtx.scale(dpr, dpr);
       let effectiveFontSize = fontSize;
       if (containerWidth < 480) effectiveFontSize = fontSize * 0.6;
       else if (containerWidth < 768) effectiveFontSize = fontSize * 0.8;
-      
+
       offCtx.font = `bold ${effectiveFontSize}px ${fontFamily}`;
       offCtx.textBaseline = "middle";
 
-      const rawParts: TextPart[] = parts || (text ? [{ text, color: textColor }] : []);
-      
-      const lines: { parts: TextPart[], width: number }[] = [];
+      const rawParts: TextPart[] =
+        parts || (text ? [{ text, color: textColor }] : []);
+
+      const lines: { parts: TextPart[]; width: number }[] = [];
       let currentLineParts: TextPart[] = [];
       let currentLineWidth = 0;
       const maxWidth = containerWidth * 0.95;
 
-      rawParts.forEach(part => {
+      rawParts.forEach((part) => {
         const words = part.text.split(/(\s+)/);
-        words.forEach(word => {
+        words.forEach((word) => {
           if (word === "") return;
           const wordWidth = offCtx.measureText(word).width;
-          
-          if (currentLineWidth + wordWidth > maxWidth && currentLineParts.length > 0 && word.trim() !== "") {
+
+          if (
+            currentLineWidth + wordWidth > maxWidth &&
+            currentLineParts.length > 0 &&
+            word.trim() !== ""
+          ) {
             lines.push({ parts: currentLineParts, width: currentLineWidth });
             currentLineParts = [];
             currentLineWidth = 0;
           }
-          
+
           currentLineParts.push({ text: word, color: part.color });
           currentLineWidth += wordWidth;
         });
@@ -241,15 +237,14 @@ export function CursorDrivenParticleTypography({
 
       const lineHeight = effectiveFontSize * 1.1;
       const totalHeight = lines.length * lineHeight;
-      // Start Y centered relative to the VISIBLE container, then offset by buffer
-      let startY = (containerHeight - totalHeight) / 2 + effectiveFontSize / 2 + buffer;
+      const startY =
+        (containerHeight - totalHeight) / 2 + effectiveFontSize / 2 + buffer;
 
       lines.forEach((line, lineIndex) => {
-        // Start X centered relative to the VISIBLE container, then offset by buffer
         let currentX = (containerWidth - line.width) / 2 + buffer;
         const currentY = startY + lineIndex * lineHeight;
-        
-        line.parts.forEach(part => {
+
+        line.parts.forEach((part) => {
           offCtx.fillStyle = part.color;
           offCtx.fillText(part.text, currentX, currentY);
           currentX += offCtx.measureText(part.text).width;
@@ -259,13 +254,16 @@ export function CursorDrivenParticleTypography({
       const textCoordinates = offCtx.getImageData(
         0,
         0,
-        canvas.width,
-        canvas.height
+        offCanvas.width,
+        offCanvas.height
       );
+      // Immediately release temporary offscreen backing store memory
+      offCanvas.width = 0;
+      offCanvas.height = 0;
 
       particles = [];
-
-      const step = Math.max(1, Math.floor(particleDensity * dpr));
+      const effectiveDensity = isMobile ? Math.max(particleDensity, 3.6) : particleDensity;
+      const step = Math.max(1, Math.floor(effectiveDensity * dpr));
 
       for (let y = 0; y < textCoordinates.height; y += step) {
         for (let x = 0; x < textCoordinates.width; x += step) {
@@ -276,14 +274,12 @@ export function CursorDrivenParticleTypography({
             const r = textCoordinates.data[index];
             const g = textCoordinates.data[index + 1];
             const b = textCoordinates.data[index + 2];
-            const pixelColor = `rgb(${r},${g},${b})`;
-
             particles.push(
               new Particle(
                 x / dpr,
                 y / dpr,
                 particleSize,
-                pixelColor,
+                `rgb(${r},${g},${b})`,
                 dispersionStrength,
                 returnSpeed,
                 false
@@ -293,10 +289,11 @@ export function CursorDrivenParticleTypography({
         }
       }
 
-      const ambientCount = 60;
+      const ambientCount = isMobile ? 28 : 60;
+      const baseLen = particles.length;
       for (let i = 0; i < ambientCount; i++) {
-        const randomBase = particles[Math.floor(Math.random() * particles.length)];
-        if (randomBase && !randomBase.isAmbient) {
+        const randomBase = particles[Math.floor(Math.random() * baseLen)];
+        if (randomBase) {
           particles.push(
             new Particle(
               randomBase.originX,
@@ -312,22 +309,44 @@ export function CursorDrivenParticleTypography({
       }
     };
 
-    const animate = () => {
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+    const stopLoop = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
 
-      particles.forEach((particle) => {
-        particle.update(mouseX, mouseY);
-        particle.draw(ctx);
-      });
+    const animate = () => {
+      if (disposed || !isVisible || !isTabVisible) {
+        animationFrameId = null;
+        return;
+      }
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      const now = Date.now();
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.update(mouseX, mouseY, now);
+        ctx.globalAlpha = p.opacity;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
 
       animationFrameId = requestAnimationFrame(animate);
     };
 
+    const startLoop = () => {
+      if (disposed || !isVisible || !isTabVisible || animationFrameId !== null) return;
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
     const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      mouseX = (e.clientX - rect.left) + buffer;
-      mouseY = (e.clientY - rect.top) + buffer;
+      const rect = container.getBoundingClientRect();
+      mouseX = e.clientX - rect.left + buffer;
+      mouseY = e.clientY - rect.top + buffer;
     };
 
     const handleMouseLeave = () => {
@@ -335,29 +354,53 @@ export function CursorDrivenParticleTypography({
       mouseY = -1000;
     };
 
-    const handleResize = () => {
-      init();
+    const handleVisibility = () => {
+      isTabVisible = document.visibilityState === "visible";
+      if (isTabVisible && isVisible) startLoop();
+      else stopLoop();
     };
 
-    const timeoutId = setTimeout(() => {
+    const timeoutId = window.setTimeout(() => {
       init();
-      animate();
-    }, 100);
+      startLoop();
+    }, 80);
 
-    const resizeObserver = new ResizeObserver(handleResize);
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current);
-    }
+    // Ignore vertical-only resizes caused by Android Chrome address bar collapse during scrolling
+    const resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      if (width <= 0 || Math.abs(width - lastInitWidth) < 4) return;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        init();
+        startLoop();
+      }, 150);
+    });
+    resizeObserver.observe(container);
 
-    window.addEventListener("mousemove", handleMouseMove);
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible && isTabVisible) startLoop();
+        else stopLoop();
+      },
+      { rootMargin: "120px" }
+    );
+    io.observe(container);
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
     canvas.addEventListener("mouseleave", handleMouseLeave);
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      clearTimeout(timeoutId);
+      disposed = true;
+      window.clearTimeout(timeoutId);
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      stopLoop();
+      io.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener("mousemove", handleMouseMove);
       canvas.removeEventListener("mouseleave", handleMouseLeave);
-      cancelAnimationFrame(animationFrameId);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [
     text,
