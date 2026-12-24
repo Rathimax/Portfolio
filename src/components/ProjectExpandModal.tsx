@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Github, ExternalLink, ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
+import { X, Github, ExternalLink, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -29,26 +29,12 @@ const springOpen = {
   mass: 1,
 };
 
-const springClose = {
-  type: "spring" as const,
-  stiffness: 400,
-  damping: 42,
-  mass: 0.9,
-};
-
 export default function ProjectExpandModal({
   project,
   originRect,
   onClose,
 }: ProjectExpandModalProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
   const [fullscreenImage, setFullscreenImage] = React.useState<string | null>(null);
-
-  // Reset image index when project changes
-  useEffect(() => {
-    setCurrentImageIndex(0);
-  }, [project?.id]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -76,14 +62,6 @@ export default function ProjectExpandModal({
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [onClose, fullscreenImage]);
-
-  const scrollImages = (dir: "left" | "right") => {
-    if (!project) return;
-    const total = project.images.length;
-    setCurrentImageIndex((prev) =>
-      dir === "left" ? (prev - 1 + total) % total : (prev + 1) % total
-    );
-  };
 
   // Build initial rect (where the card was on screen)
   const initial = originRect

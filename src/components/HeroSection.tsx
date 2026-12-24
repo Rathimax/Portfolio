@@ -7,7 +7,6 @@ import { ShaderAnimation } from "./ui/shader-animation";
 import { CursorDrivenParticleTypography } from "./ui/CursorDrivenParticleTypography";
 
 const HeroSection = () => {
-  const [marqueeText, setMarqueeText] = useState("");
   const [isAnimating, setIsAnimating] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -48,33 +47,6 @@ const HeroSection = () => {
 
     return () => clearInterval(interval);
   }, []);
-
-  // Text animation variants
-  const nameVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.8,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const letterVariants = {
-    hidden: { opacity: 0, y: 50 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        delay: i * 0.1,
-        duration: 0.5,
-      },
-    }),
-  };
-
-  const nameLetters = "ABHAY RAJ RATHI".split("");
 
   return (
     <section ref={sectionRef} className="relative min-h-screen w-full flex flex-col items-center justify-center bg-cloud-dancer dark:bg-black text-black dark:text-white overflow-hidden transition-colors duration-300">
@@ -148,7 +120,7 @@ const HeroSection = () => {
                 }
               }}
             >
-              {marqueeText || "About Me"}
+              About Me
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
           </div>

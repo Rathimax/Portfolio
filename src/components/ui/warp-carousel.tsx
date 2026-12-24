@@ -110,11 +110,6 @@ function resolveProjectAccent(project: WarpCarouselProject): AccentPalette {
   return base;
 }
 
-function rgbTripletToVec3(triplet: string): THREE.Vector3 {
-  const parts = triplet.split(',').map((n) => parseFloat(n.trim()) / 255);
-  return new THREE.Vector3(parts[0] ?? 0.2, parts[1] ?? 0.8, parts[2] ?? 1.0);
-}
-
 // ── GLSL Shaders: Wide-Lens Hyperbolic Warp + RGB Light Bending + Mirrored Backs ──
 const VERTEX_SHADER = /* glsl */ `
   uniform float uHalfW;
@@ -131,8 +126,6 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vWarp;
   varying float vCorner;
   varying float vSignedNx;
-  varying float vIsBack;
-  varying float vOuterSide;
 
   void main() {
     vUv = uv;
@@ -185,8 +178,6 @@ const VERTEX_SHADER = /* glsl */ `
     vWarp = clamp(warpAmt, 0.0, 1.0);
     vCorner = smoothstep(0.32, 1.0, cornerY) * vWarp;
     vSignedNx = nx;
-    vIsBack = cosR < 0.0 ? 1.0 : 0.0;
-    vOuterSide = smoothstep(0.0, 1.0, rawZone);
 
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
   }
@@ -194,21 +185,15 @@ const VERTEX_SHADER = /* glsl */ `
 
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
-  uniform vec3 uAccent;
-  uniform vec3 uRim;
   uniform float uPadScale;
   uniform float uOpacity;
-  uniform float uFocus;
   uniform float uChromaActive;
   uniform float uVelWarp;
-  uniform float uTime;
 
   varying vec2 vUv;
   varying float vWarp;
   varying float vCorner;
   varying float vSignedNx;
-  varying float vIsBack;
-  varying float vOuterSide;
 
   float sdRoundBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + vec2(r);
@@ -686,8 +671,6 @@ export function WarpCarousel({
         side: THREE.DoubleSide,
         uniforms: {
           uMap: { value: texture },
-          uAccent: { value: rgbTripletToVec3(accent.glow) },
-          uRim: { value: rgbTripletToVec3(accent.rim) },
           uPadScale: { value: PAD_SCALE },
           uHalfW: { value: stageWidthRef.current / 2 },
           uHalfH: { value: stageHeightRef.current / 2 },
@@ -698,9 +681,7 @@ export function WarpCarousel({
           uVelWarp: { value: 0 },
           uReduced: { value: reducedMotionRef.current ? 1.0 : 0.0 },
           uOpacity: { value: 1 },
-          uFocus: { value: i === 0 ? 1 : 0 },
           uChromaActive: { value: i === 0 ? 0 : 1 },
-          uTime: { value: 0 },
         },
       });
       materials.push(mat);
@@ -714,7 +695,7 @@ export function WarpCarousel({
     let rafId: number | null = null;
     let prevTime = performance.now();
 
-    const updateScene = (now: number) => {
+    const updateScene = () => {
       const halfW = stageWidthRef.current / 2;
       const halfH = stageHeightRef.current / 2;
       const cW = cardWidthRef.current;
@@ -768,7 +749,6 @@ export function WarpCarousel({
           dynamicRotY = sign * eased * Math.PI * 0.86 + velWarp * -0.10 * (1 - t * 0.45);
         }
 
-        const focus = clamp(1 - absDiff * 1.6, 0, 1);
         const opacity =
           absDiff <= 1.18
             ? 1
@@ -786,9 +766,7 @@ export function WarpCarousel({
         u.uVelWarp.value = velWarp;
         u.uReduced.value = reduced ? 1.0 : 0.0;
         u.uOpacity.value = opacity;
-        u.uFocus.value = focus;
         u.uChromaActive.value = chromaActive ? 1.0 : 0.0;
-        u.uTime.value = now * 0.001;
       }
 
       renderer.render(scene, camera);
@@ -806,7 +784,7 @@ export function WarpCarousel({
       prevTime = now;
 
       if (draggingRef.current) {
-        updateScene(now);
+        updateScene();
         rafId = requestAnimationFrame(tick);
         return;
       }
@@ -814,7 +792,7 @@ export function WarpCarousel({
       if (reducedMotionRef.current) {
         posRef.current = targetRef.current;
         velRef.current = 0;
-        updateScene(now);
+        updateScene();
         rafId = null;
         if (!wasJustSettledRef.current) {
           wasJustSettledRef.current = true;
@@ -835,12 +813,12 @@ export function WarpCarousel({
       velRef.current += accel * dt;
       posRef.current += velRef.current * dt;
 
-      updateScene(now);
+      updateScene();
 
       if (Math.abs(displacement) < 0.0012 && Math.abs(velRef.current) < 0.0018) {
         posRef.current = targetRef.current;
         velRef.current = 0;
-        updateScene(now);
+        updateScene();
         rafId = null;
         if (!wasJustSettledRef.current) {
           wasJustSettledRef.current = true;
@@ -874,7 +852,7 @@ export function WarpCarousel({
       textures.forEach((t) => {
         t.needsUpdate = true;
       });
-      updateScene(performance.now());
+      updateScene();
     };
 
     canvas.addEventListener('webglcontextlost', onContextLost, false);
@@ -886,7 +864,7 @@ export function WarpCarousel({
         const becameVisible = nextVisible && !isInViewport;
         isInViewport = nextVisible;
         if (becameVisible && !disposed && !contextLost) {
-          updateScene(performance.now());
+          updateScene();
         } else if (!isInViewport && rafId !== null && !draggingRef.current) {
           cancelAnimationFrame(rafId);
           rafId = null;
@@ -904,7 +882,7 @@ export function WarpCarousel({
     wakeRef.current = wake;
 
     // Initial synchronous paint
-    updateScene(performance.now());
+    updateScene();
 
     return () => {
       disposed = true;
@@ -1066,7 +1044,6 @@ export function WarpCarousel({
   if (count === 0) return null;
 
   const activeProject = projects[activeIndex] ?? projects[0];
-  const activeAccent = accents[activeIndex] ?? DEFAULT_ACCENT;
 
   return (
     <div
